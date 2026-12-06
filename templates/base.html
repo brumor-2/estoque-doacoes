@@ -9,6 +9,7 @@
 <body>
 <header><div class="limite"><strong>Estoque de doações</strong><span>Grupo Assistencial Irmão Romano · projeto acadêmico</span></div></header>
 <main class="limite">
+ {% if config.DEMO_MODE %}<p class="aviso">Demonstração com dados fictícios. Suas alterações ficam isoladas nesta sessão por até 2 horas e podem ser apagadas em reinícios. Para começar de novo, abra uma janela anônima. Não informe dados pessoais.</p>{% endif %}
  {% for mensagem in get_flashed_messages() %}<p class="aviso" role="status">{{ mensagem }}</p>{% endfor %}
  {% if erro %}<p class="erro" role="alert">{{ erro }}</p>{% endif %}
  {% block conteudo %}{% endblock %}

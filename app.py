@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 import os
 from pathlib import Path
 import secrets
@@ -7,6 +7,7 @@ import click
 from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
 
 from estoque import ErroEstoque, conectar, faltas, inicializar, quantidade_positiva, registrar
+from demonstracao import BancoDemonstracao
 
 
 def create_app(config=None):
@@ -16,13 +17,23 @@ def create_app(config=None):
         DATABASE=str(Path(app.instance_path) / "estoque.sqlite3"),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
+        DEMO_MODE=os.environ.get("ESTOQUE_DEMO") == "1",
+        DEMO_DIRECTORY=str(Path(app.instance_path) / "sessoes"),
+        DEMO_TTL=7200,
+        DEMO_MAX_SESSIONS=500,
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=2),
+        MAX_CONTENT_LENGTH=8192,
     )
     if config:
         app.config.update(config)
+    demonstracao = BancoDemonstracao(
+        app.config["DEMO_DIRECTORY"], app.config["DEMO_TTL"], app.config["DEMO_MAX_SESSIONS"]
+    ) if app.config["DEMO_MODE"] else None
 
     def banco():
         if "db" not in g:
-            g.db = conectar(app.config["DATABASE"])
+            caminho = demonstracao.caminho() if demonstracao else app.config["DATABASE"]
+            g.db = conectar(caminho)
         return g.db
 
     @app.teardown_appcontext
@@ -51,6 +62,21 @@ def create_app(config=None):
             esperado = session.get("csrf", "")
             if not esperado or not secrets.compare_digest(enviado.encode(), esperado.encode()):
                 abort(400, "Formulário expirado. Volte à página anterior e recarregue.")
+
+    @app.after_request
+    def proteger_resposta(resposta):
+        resposta.headers["Cache-Control"] = "no-store"
+        resposta.headers["X-Content-Type-Options"] = "nosniff"
+        resposta.headers["X-Frame-Options"] = "DENY"
+        resposta.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'"
+        return resposta
+
+    @app.get("/healthz")
+    def saude():
+        from contextlib import closing
+        with closing(conectar(":memory:")) as db:
+            db.execute("SELECT 1").fetchone()
+        return {"status": "ok", "sqlite": "ok", "revision": os.environ.get("RENDER_GIT_COMMIT", "local")}
 
     @app.get("/")
     def painel():
