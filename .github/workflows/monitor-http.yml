@@ -1,0 +1,51 @@
+name: Monitoramento HTTP da demonstracao
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: monitor-http
+  cancel-in-progress: false
+jobs:
+  checagem-https:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Checar HTTPS, HTTP 200 e SQLite
+        env:
+          DEMO_URL: https://estoque-doacoes.onrender.com/healthz
+          EXPECTED_COMMIT: 2770a1575b1668dabe184ddfdf9dd5f1680caa59
+        run: |
+          python3 - <<'PY'
+          from datetime import datetime, timezone
+          import json, os, time, urllib.request
+          url = os.environ['DEMO_URL']
+          for tentativa in range(3):
+              try:
+                  inicio = time.monotonic()
+                  with urllib.request.urlopen(url, timeout=90) as resposta:
+                      assert resposta.status == 200, resposta.status
+                      assert resposta.url.startswith('https://estoque-doacoes.onrender.com/'), resposta.url
+                      dados = json.load(resposta)
+                  assert dados['status'] == 'ok' and dados['sqlite'] == 'ok', dados
+                  assert dados['revision'] == os.environ['EXPECTED_COMMIT'], dados
+                  segundos = time.monotonic() - inicio
+                  texto = ('## Checagem HTTP bem-sucedida\n\n'
+                           f'- URL: {url}\n- HTTP: 200\n- HTTPS: certificado validado\n'
+                           f'- Aplicacao: ok\n- SQLite: ok\n- Commit: {dados["revision"]}\n'
+                           f'- Resposta: {segundos:.2f} s\n'
+                           f'- UTC: {datetime.now(timezone.utc).isoformat()}\n\n'
+                           'Monitor a cada 30 minutos (GitHub pode atrasar ou desativar agendamentos por inatividade). '
+                           'Nao garante disponibilidade continua. O Render Free pode precisar de inicializacao a frio.\n')
+                  print(texto)
+                  with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as arquivo:
+                      arquivo.write(texto)
+                  break
+              except Exception as erro:
+                  print(f'Tentativa {tentativa + 1}: {erro}')
+                  if tentativa == 2:
+                      raise
+                  time.sleep(15)
+          PY
