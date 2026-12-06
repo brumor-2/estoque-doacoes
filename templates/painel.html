@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}Painel de estoque{% endblock %}
+{% block conteudo %}
+<h1>Painel de estoque</h1>
+<p>Consulte o saldo dos alimentos cadastrados.</p>
+<nav class="acoes" aria-label="Ações de estoque">
+ <a class="botao" href="{{ url_for('movimentacao') }}">Registrar movimentação</a>
+ <a class="botao secundario" href="{{ url_for('montagem') }}">Ver próxima montagem</a>
+</nav>
+<h2>Saldo por alimento</h2>
+<ul class="lista">
+ {% for item in itens %}
+ <li><strong>{{ item.nome }}</strong><span>{{ item.saldo }} {{ item.unidade }}</span></li>
+ {% else %}<li>Nenhum alimento cadastrado.</li>{% endfor %}
+</ul>
+<h2>Movimentações recentes</h2>
+<ul class="lista">
+ {% for movimento in historico %}
+ <li><strong>{{ movimento.nome }}</strong><span>{{ 'Entrada' if movimento.tipo == 'entrada' else 'Saída' }} · {{ movimento.quantidade }} {{ movimento.unidade }}</span></li>
+ {% else %}<li>Nenhuma movimentação registrada.</li>{% endfor %}
+</ul>
+{% endblock %}

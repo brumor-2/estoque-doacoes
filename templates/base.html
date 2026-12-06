@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>{% block titulo %}Estoque{% endblock %} | Estoque de doações</title>
+ <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+</head>
+<body>
+<header><div class="limite"><strong>Estoque de doações</strong><span>Grupo Assistencial Irmão Romano · projeto acadêmico</span></div></header>
+<main class="limite">
+ {% for mensagem in get_flashed_messages() %}<p class="aviso" role="status">{{ mensagem }}</p>{% endfor %}
+ {% if erro %}<p class="erro" role="alert">{{ erro }}</p>{% endif %}
+ {% block conteudo %}{% endblock %}
+</main>
+</body>
+</html>

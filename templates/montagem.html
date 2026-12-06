@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}Próxima montagem{% endblock %}
+{% block conteudo %}
+<h1>Próxima montagem</h1>
+<p>Compare a necessidade com o saldo atual.</p>
+<form method="get">
+ <label for="consulta">Data da montagem</label>
+ <input id="consulta" name="data" type="date" required value="{{ dia }}">
+ <button class="secundario">Consultar montagem</button>
+</form>
+<h2>Necessidades da montagem</h2>
+<ul class="lista resultados">
+ {% for linha in linhas %}
+ <li><strong>{{ linha.nome }}</strong><span>Necessário: {{ linha.quantidade }} · Em estoque: {{ linha.saldo }} {{ linha.unidade }}</span>
+ <strong class="{{ 'falta' if linha.falta else 'suficiente' }}">{{ 'Faltam ' ~ linha.falta ~ ' ' ~ linha.unidade if linha.falta else 'Quantidade suficiente' }}</strong></li>
+ {% else %}<li>Nenhuma necessidade registrada nessa data.</li>{% endfor %}
+</ul>
+<h2>Planejar quantidade</h2>
+<form method="post">
+ <input type="hidden" name="csrf" value="{{ csrf_token }}">
+ <input type="hidden" name="data" value="{{ dia }}">
+ <label for="item">Alimento</label>
+ <select id="item" name="item_id" required>
+  <option value="">Selecione</option>
+  {% for item in itens %}<option value="{{ item.id }}">{{ item.nome }} ({{ item.unidade }})</option>{% endfor %}
+ </select>
+ <label for="quantidade">Quantidade necessária</label>
+ <input id="quantidade" name="quantidade" type="number" min="1" max="1000000" required>
+ <div class="acoes"><button>Salvar quantidade</button><a class="botao secundario" href="{{ url_for('painel') }}">Voltar ao estoque</a></div>
+</form>
+{% endblock %}
